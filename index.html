@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Д-БАНК</title>
+<style>
+  /* === ЗАСТАВКА И БАЗА === */
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  :root {
+    --bg:#070a18; --bg2:#111730; --card:rgba(26, 34, 71, 0.7); --card2:#232d5c;
+    --accent:#4f7cff; --accent2:#7c5cff; --green:#22c55e; --red:#ef4444;
+    --gold:#fbbf24; --text:#e8ecff; --muted:#8b95c9; --border:rgba(79,124,255,0.2);
+  }
+  body { background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden;
+    background-image:radial-gradient(circle at 15% 15%, rgba(79,124,255,.15), transparent 45%),
+                     radial-gradient(circle at 85% 85%, rgba(124,92,255,.15), transparent 45%); }
+                     
+  /* ЗАСТАВКА */
+  #splash { position:fixed; inset:0; z-index:9999; background:#000;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    overflow:hidden; transition: opacity 0.8s ease, transform 0.8s ease; }
+  #splash::before { content:''; position:absolute; inset:0;
+    background: radial-gradient(circle at 50% 40%, rgba(79,124,255,.25), transparent 55%),
+                radial-gradient(circle at 20% 80%, rgba(124,92,255,.18), transparent 50%);
+    animation:splashGlow 4s ease-in-out infinite alternate; }
+  @keyframes splashGlow { from{opacity:.6;} to{opacity:1;} }
+  .scanlines { position:absolute; inset:0; pointer-events:none; opacity:.06;
+    background:repeating-linear-gradient(0deg,#fff 0px,#fff 1px,transparent 1px,transparent 4px);
+    animation:scan 8s linear infinite; }
+  @keyframes scan { from{background-position:0 0;} to{background-position:0 100px;} }
+  .splash-content { position:relative; z-index:2; text-align:center; padding:0 24px; }
+  .studio-emblem { width:120px; height:120px; margin:0 auto 28px; position:relative;
+    opacity:0; transform:scale(.3) rotate(-180deg);
+    animation:emblemIn 1.4s cubic-bezier(.2,.8,.3,1.2) .3s forwards; }
+  @keyframes emblemIn {
+    0%{ opacity:0; transform:scale(.3) rotate(-180deg); filter:blur(10px); }
+    60%{ opacity:1; transform:scale(1.1) rotate(10deg); filter:blur(0); }
+    100%{ opacity:1; transform:scale(1) rotate(0deg); } }
+  .studio-emblem .ring { position:absolute; inset:0; border-radius:50%; border:2px solid transparent;
+    background:linear-gradient(#000,#000) padding-box, conic-gradient(from 0deg,#4f7cff,#7c5cff,#a855f7,#fbbf24,#4f7cff) border-box;
+    animation:spin 6s linear infinite; }
+  @keyframes spin { to{ transform:rotate(360deg); } }
+  .studio-emblem .inner { position:absolute; inset:12px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #1a2247, #000);
+    display:flex; align-items:center; justify-content:center; font-size:52px; font-weight:900;
+    box-shadow:inset 0 0 30px rgba(79,124,255,.4); }
+  .studio-emblem .inner span { background:linear-gradient(135deg,#4f7cff,#a855f7,#fbbf24);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    animation:shine 3s ease-in-out infinite; }
+  @keyframes shine { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.4);} }
+  .studio-name { font-size:34px; font-weight:900; letter-spacing:6px;
+    background:linear-gradient(90deg,#4f7cff,#7c5cff,#a855f7,#fbbf24,#7c5cff,#4f7cff);
+    background-size:300% 100%; -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; animation:gradientMove 4s linear infinite, textReveal 1s ease .9s both; }
+  @keyframes gradientMove { to{ background-position:300% 0; } }
+  @keyframes textReveal { from{ opacity:0; transform:translateY(20px); letter-spacing:18px; filter:blur(8px); }
+    to{ opacity:1; transform:translateY(0); letter-spacing:6px; filter:blur(0); } }
+  .presents { font-size:12px; color:var(--muted); letter-spacing:8px; margin-top:14px;
+    text-transform:uppercase; opacity:0; animation:presentsIn 1s ease 1.6s forwards; }
+  @keyframes presentsIn { from{opacity:0; letter-spacing:14px;} to{opacity:1; letter-spacing:8px;} }
+  .splash-loader { width:180px; height:3px; background:rgba(255,255,255,.1); border-radius:3px;
+    margin:40px auto 0; overflow:hidden; opacity:0; animation:presentsIn .5s ease 1.8s forwards; }
+  .splash-loader .bar { height:100%; width:0; background:linear-gradient(90deg,#4f7cff,#7c5cff,#fbbf24);
+    border-radius:3px; box-shadow:0 0 12px rgba(124,92,255,.8); animation:loadBar 2.2s cubic-bezier(.4,0,.2,1) 2s forwards; }
+  @keyframes loadBar { to{ width:100%; } }
+  #splash.fade-out { opacity: 0; transform: scale(1.15); filter: blur(12px); pointer-events: none; }
+  .splash-credit { position:absolute; bottom:24px; left:0; right:0; text-align:center;
+    font-size:10px; color:#444; letter-spacing:2px; z-index:2; }
+                     
+  /* === ОСНОВНОЙ APP === */
+  .app { display:none; max-width:480px; margin:0 auto; padding:16px; min-height:100vh; }
+  .screen { display:none; animation:fadeIn .4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .screen.active { display:block; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(15px) scale(0.98);} to{opacity:1; transform:translateY(0) scale(1);} }
+  
+  /* ... (ДИЗАЙН ЭКРАНОВ) ... */
+  .logo { text-align:center; padding:30px 0 20px; }
+  .logo-icon { width:90px; height:90px; margin:0 auto 16px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:24px;
+    display:flex; align-items:center; justify-content:center; font-size:48px;
+    box-shadow:0 10px 40px rgba(79,124,255,.4); animation:float 4s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+  .logo h1 { font-size:32px; letter-spacing:2px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .logo p { color:var(--muted); font-size:13px; margin-top:6px; letter-spacing:3px; }
+  .card { background:var(--card); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-radius:20px; padding:20px; margin-bottom:16px; border:1px solid var(--border);
+    box-shadow:0 8px 32px rgba(0,0,0,0.4); }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px;
+    text-transform:uppercase; letter-spacing:1px; }
+  input { width:100%; padding:14px 16px; border-radius:14px; background:rgba(0,0,0,0.2);
+    border:1px solid var(--border); color:var(--text); font-size:16px; outline:none; transition:.3s; }
+  input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,124,255,.2); background:rgba(0,0,0,0.4); }
+  input::placeholder { color:#55608f; }
+  .btn { width:100%; padding:15px; border:none; border-radius:14px; font-size:16px;
+    font-weight:600; cursor:pointer; transition:.2s; display:flex;
+    align-items:center; justify-content:center; gap:8px; }
+  .btn:active { transform:scale(.96); }
+  .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff;
+    box-shadow:0 6px 20px rgba(79,124,255,.4); }
+  .btn-secondary { background:rgba(255,255,255,0.05); color:var(--text); border:1px solid var(--border); }
+  .btn-gold { background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#1a2247; box-shadow:0 6px 20px rgba(251,191,36,.3); }
+  .btn+.btn { margin-top:10px; }
+  .balance-card { background:linear-gradient(135deg,#4f7cff,#7c5cff,#a855f7);
+    border-radius:24px; padding:26px; margin-bottom:18px; position:relative;
+    overflow:hidden; box-shadow:0 12px 40px rgba(124,92,255,.4); }
+  .balance-card::before { content:''; position:absolute; top:-60px; right:-60px;
+    width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,.1);
+    animation:rotateBg 10s linear infinite; }
+  @keyframes rotateBg { to{ transform:rotate(360deg); } }
+  .balance-card::after { content:''; position:absolute; bottom:-80px; left:-40px;
+    width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.08); }
+  .balance-label { font-size:13px; opacity:.85; letter-spacing:1px; text-transform:uppercase; }
+  .balance-amount { font-size:38px; font-weight:800; margin:8px 0; position:relative; z-index:1; text-shadow:0 2px 10px rgba(0,0,0,.2); }
+  .balance-owner { font-size:14px; opacity:.9; position:relative; z-index:1; }
+  .balance-acc { font-size:12px; opacity:.75; margin-top:4px; position:relative; z-index:1;
+    font-family:monospace; letter-spacing:1px; }
+  .actions-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+  .action-btn { background:var(--card); backdrop-filter:blur(12px); border:1px solid var(--border);
+    border-radius:16px; padding:16px 8px; cursor:pointer; display:flex; flex-direction:column;
+    align-items:center; gap:6px; transition:.2s; color:var(--text); font-size:12px; font-weight:500; text-align:center; }
+  .action-btn:active { transform:scale(.92); background:var(--card2); border-color:var(--accent); }
+  .action-btn .ico { font-size:26px; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+  .tx-item { display:flex; justify-content:space-between; align-items:center;
+    padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+  .tx-item:last-child { border-bottom:none; }
+  .tx-info { display:flex; align-items:center; gap:12px; }
+  .tx-ico { width:40px; height:40px; border-radius:12px; display:flex;
+    align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .tx-ico.in { background:rgba(34,197,94,.15); }
+  .tx-ico.out { background:rgba(239,68,68,.15); }
+  .tx-desc { font-size:13px; font-weight:500; }
+  .tx-date { font-size:11px; color:var(--muted); margin-top:2px; }
+  .tx-amount { font-weight:700; font-size:15px; white-space:nowrap; }
+  .tx-amount.in { color:var(--green); }
+  .tx-amount.out { color:var(--red); }
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:1000; align-items:flex-end; justify-content:center; }
+  .modal-overlay.active { display:flex; animation:fadeIn .3s; }
+  .modal { background:var(--bg2); width:100%; max-width:480px; border-radius:24px 24px 0 0;
+    padding:24px; border:1px solid var(--border); border-bottom:none; animation:slideUp .4s cubic-bezier(0.16, 1, 0.3, 1);
+    max-height:90vh; overflow-y:auto; box-shadow:0 -10px 40px rgba(0,0,0,.5); }
+  @keyframes slideUp { from{transform:translateY(100%);} to{transform:translateY(0);} }
+  .modal h3 { margin-bottom:18px; font-size:20px; display:flex; justify-content:space-between; align-items:center; }
+  .modal .close { background:rgba(255,255,255,0.1); border:none; color:var(--text);
+    width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; flex-shrink:0; }
+  .toast { position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-100px);
+    background:var(--card); backdrop-filter:blur(12px); border:1px solid var(--border); padding:14px 22px;
+    border-radius:14px; font-size:14px; font-weight:500; z-index:2000; transition:.4s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow:0 10px 40px rgba(0,0,0,.5); max-width:90%; text-align:center; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  .toast.success { border-color:var(--green); box-shadow:0 0 20px rgba(34,197,94,0.3); }
+  .toast.error { border-color:var(--red); box-shadow:0 0 20px rgba(239,68,68,0.3); }
+  .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-top:4px; }
+  .header h2 { font-size:20px; }
+  .header .back { background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--text);
+    width:40px; height:40px; border-radius:12px; cursor:pointer; font-size:18px;
+    display:flex; align-items:center; justify-content:center; transition:.2s; }
+  .header .back:active { background:var(--accent); }
+  .admin-badge { display:inline-block; background:linear-gradient(135deg,#fbbf24,#f59e0b);
+    color:#1a2247; padding:4px 10px; border-radius:8px; font-size:11px;
+    font-weight:800; letter-spacing:1px; margin-left:8px; box-shadow:0 0 15px rgba(251,191,36,.4); }
+  .admin-user-card { background:rgba(255,255,255,0.03); border:1px solid var(--border);
+    border-radius:16px; padding:14px; margin-bottom:10px; }
+  .admin-user-card .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px; }
+  .admin-user-card .name { font-weight:600; font-size:15px; }
+  .admin-user-card .acc { font-family:monospace; font-size:12px; color:var(--muted); word-break:break-all; }
+  .admin-user-card .bal { font-weight:700; color:var(--green); white-space:nowrap; }
+  .admin-user-card .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .mini-btn { padding:6px 12px; border-radius:8px; border:1px solid var(--border);
+    background:rgba(255,255,255,0.05); color:var(--text); font-size:12px; cursor:pointer; font-weight:500; transition:.2s; }
+  .mini-btn:active { transform:scale(0.95); }
+  .mini-btn.danger { border-color:rgba(239,68,68,.5); color:#ff6b6b; }
+  .mini-btn.success { border-color:rgba(34,197,94,.5); color:#4ade80; }
+  .stat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:16px; }
+  .stat { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center; }
+  .stat .v { font-size:22px; font-weight:800; color:var(--accent); word-break:break-all; }
+  .stat .l { font-size:11px; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:1px; }
+  .empty { text-align:center; color:var(--muted); padding:30px 0; font-size:14px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tab { flex:1; padding:10px; border-radius:12px; border:1px solid var(--border);
+    background:rgba(255,255,255,0.03); color:var(--muted); font-size:13px; font-weight:600;
+    cursor:pointer; text-align:center; transition:.2s; }
+  .tab.active { background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 4px 15px rgba(79,124,255,0.4); }
+  .link-btn { background:none; border:none; color:var(--muted); font-size:13px;
+    cursor:pointer; text-decoration:underline; margin-top:14px; display:block; text-align:center; width:100%; }
+  .job-card { display:flex; justify-content:space-between; align-items:center;
+    background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:14px;
+    padding:14px; margin-bottom:10px; }
+  .job-info .title { font-weight:600; font-size:14px; margin-bottom:4px; }
+  .job-info .reward { color:var(--green); font-size:13px; font-weight:700; }
+  .job-btn { padding:10px 16px; border-radius:10px; border:none; font-weight:600;
+    background:var(--accent); color:#fff; cursor:pointer; transition:.2s; position:relative; overflow:hidden; }
+  .job-btn:active { transform:scale(.95); }
+  .job-btn.cooldown { background:var(--card2); color:var(--muted); cursor:not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- ЗАСТАВКА -->
+<div id="splash">
+  <div class="scanlines"></div>
+  <div class="splash-content">
+    <div class="studio-emblem">
+      <div class="ring"></div>
+      <div class="inner"><span>M</span></div>
+    </div>
+    <div class="studio-name">MOPETAL</div>
+    <div class="presents">STUDIO представляет</div>
+    <div class="splash-loader"><div class="bar"></div></div>
+  </div>
+  <div class="splash-credit">© MOPETAL STUDIO</div>
+</div>
+
+<div class="app" id="app">
+
+  <!-- WELCOME -->
+  <div class="screen active" id="screen-welcome">
+    <div class="logo">
+      <div class="logo-icon">🏦</div>
+      <h1>Д-БАНК</h1>
+      <p>СИМУЛЯТОР БАНКА</p>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary" onclick="showScreen('login')">🔐 Войти в систему</button>
+      <button class="btn btn-secondary" onclick="showScreen('register')">📝 Регистрация</button>
+      <button class="link-btn" onclick="showScreen('admin-login')">⚙️ Админ-панель</button>
+    </div>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="screen" id="screen-register">
+    <div class="header"><h2>📝 Регистрация</h2>
+      <button class="back" onclick="showScreen('welcome')">←</button></div>
+    <div class="card">
+      <div class="field"><label>Ваше имя</label>
+        <input id="reg-name" placeholder="Иван Иванов" maxlength="30"></div>
+      <div class="field"><label>Пароль (мин. 4)</label>
+        <input id="reg-pass" type="password" placeholder="••••" maxlength="40"></div>
+      <button class="btn btn-primary" onclick="doRegister()">Создать счёт</button>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="screen" id="screen-login">
+    <div class="header"><h2>🔐 Вход</h2>
+      <button class="back" onclick="showScreen('welcome')">←</button></div>
+    <div class="card">
+      <div class="field"><label>Номер счёта</label>
+        <input id="login-id" placeholder="DB12345678" style="text-transform:uppercase"></div>
+      <div class="field"><label>Пароль</label>
+        <input id="login-pass" type="password" placeholder="••••"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Войти</button>
+    </div>
+  </div>
+
+  <!-- ACCOUNT -->
+  <div class="screen" id="screen-account">
+    <div class="header"><h2>🏦 Д-БАНК</h2>
+      <button class="back" onclick="logout()">🚪</button></div>
+    <div class="balance-card">
+      <div class="balance-label">Текущий баланс</div>
+      <div class="balance-amount" id="acc-balance">0 ₽</div>
+      <div class="balance-owner" id="acc-owner">—</div>
+      <div class="balance-acc" id="acc-id">—</div>
+    </div>
+    <div class="actions-grid">
+      <div class="action-btn" onclick="openDeposit()"><span class="ico">⬆️</span>Пополнить</div>
+      <div class="action-btn" onclick="openWithdraw()"><span class="ico">⬇️</span>Снять</div>
+      <div class="action-btn" onclick="openTransfer()"><span class="ico">📤</span>Перевод</div>
+      <div class="action-btn" onclick="openInterest()"><span class="ico">📈</span>Проценты</div>
+      <div class="action-btn" onclick="openJobs()"><span class="ico">💼</span>Работа</div>
+      <div class="action-btn" onclick="openHistory()"><span class="ico">📜</span>История</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:12px; font-size:16px;">📜 Последние операции</h3>
+      <div id="tx-list"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <div class="screen" id="screen-admin-login">
+    <div class="header"><h2>⚙️ Админ-панель</h2>
+      <button class="back" onclick="showScreen('welcome')">←</button></div>
+    <div class="card">
+      <div class="field"><label>Пароль администратора</label>
+        <input id="admin-pass" type="password" placeholder="••••••••"></div>
+      <button class="btn btn-gold" onclick="doAdminLogin()">Войти</button>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div class="screen" id="screen-admin">
+    <div class="header"><h2>⚙️ Админ <span class="admin-badge">ADMIN</span></h2>
+      <button class="back" onclick="adminLogout()">🚪</button></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="v" id="stat-users">0</div><div class="l">Счетов</div></div>
+      <div class="stat"><div class="v" id="stat-balance">0 ₽</div><div class="l">Всего средств</div></div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" id="tab-users" onclick="adminTab('users')">👥 Пользователи</div>
+      <div class="tab" id="tab-create" onclick="adminTab('create')">➕ Создать</div>
+    </div>
+    <div id="admin-users-list"></div>
+    <div id="admin-create-block" style="display:none;">
+      <div class="card">
+        <div class="field"><label>Имя владельца</label>
+          <input id="adm-new-name" placeholder="Иван Иванов"></div>
+        <div class="field"><label>Пароль</label>
+          <input id="adm-new-pass" placeholder="Пароль для входа"></div>
+        <div class="field"><label>Начальный баланс (₽)</label>
+          <input id="adm-new-bal" type="number" placeholder="0" value="0"></div>
+        <button class="btn btn-gold" onclick="adminCreateUser()">Создать счёт</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3><span id="modal-title">—</span><button class="close" onclick="closeModal()">✕</button></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ADMIN_PASSWORD = "sosm00";
+const STORAGE_KEY = "dbank_accounts_v1";
+const INTEREST_RATE = 0.05;
+const TRANSFER_FEE = 0.01;
+const WELCOME_BONUS = 500;
+const JOBS = [
+  { id: 'dishes', title: 'Помыть посуду', reward: 100, cooldown: 15000 },
+  { id: 'grocery', title: 'Сходить в магазин', reward: 250, cooldown: 30000 },
+  { id: 'delivery', title: 'Доставка пиццы', reward: 450, cooldown: 45000 },
+  { id: 'loader', title: 'Разгрузить фуру', reward: 800, cooldown: 60000 }
+];
+let accounts = {};
+let currentUser = null;
+
+window.addEventListener('load', () => {
+  load();
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    const app = document.getElementById('app');
+    if(splash) splash.classList.add('fade-out');
+    if(app) app.style.display = 'block';
+    setTimeout(() => { if(splash) splash.remove(); }, 800);
+  }, 4200); 
+});
+
+function fmt(n){ return n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽'; }
+function now(){ const d=new Date(),p=x=>String(x).padStart(2,'0');
+  return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function genId(){ let id; do{ id='DB'+Math.floor(10000000+Math.random()*90000000); } while(accounts[id]); return id; }
+function hash(str){ let h=0; for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i);h|=0;}
+  return 'h'+Math.abs(h).toString(36)+str.length; }
+function load(){ try{ const raw=localStorage.getItem(STORAGE_KEY); accounts=raw?JSON.parse(raw):{}; }
+  catch(e){ accounts={}; } }
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts)); }
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById('screen-'+name);
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+}
+function toast(msg,type=''){ const t=document.getElementById('toast'); t.textContent=msg;
+  t.className='toast show '+type; clearTimeout(t._t);
+  t._t=setTimeout(()=>t.className='toast '+type,2600); }
+function openModal(title,bodyHtml){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=bodyHtml;
+  document.getElementById('modal').classList.add('active'); }
+function closeModal(){ document.getElementById('modal').classList.remove('active'); }
+
+function doRegister(){
+  const name = document.getElementById('reg-name').value.trim();
+  const pass = document.getElementById('reg-pass').value.trim();
+  if(name.length<2) return toast('Имя слишком короткое','error');
+  if(pass.length<4) return toast('Пароль минимум 4 символа','error');
+  const id = genId();
+  accounts[id] = { id, owner:name, pass:hash(pass), balance:WELCOME_BONUS,
+    created:now(), blocked:false, jobsDone: {},
+    transactions:[{date:now(),type:'bonus',amount:WELCOME_BONUS,desc:'Приветственный бонус',balanceAfter:WELCOME_BONUS}] };
+  save();
+  document.getElementById('reg-name').value='';
+  document.getElementById('reg-pass').value='';
+  openModal('✅ Счёт создан!', `
+    <p style="color:var(--muted);font-size:14px;margin-bottom:14px;">Сохраните данные для входа:</p>
+    <div class="card" style="margin:0 0 14px;">
+      <div style="font-size:12px;color:var(--muted);">Номер счёта</div>
+      <div style="font-size:20px;font-weight:800;font-family:monospace;letter-spacing:2px;color:var(--accent);margin:4px 0 12px;">${id}</div>
+      <div style="font-size:12px;color:var(--muted);">Баланс</div>
+      <div style="font-size:20px;font-weight:800;color:var(--green);margin-top:4px;">${fmt(WELCOME_BONUS)}</div>
+    </div>
+    <button class="btn btn-primary" onclick="closeModal();showScreen('login')">Перейти ко входу</button>
+  `);
+}
+
+function doLogin(){
+  const id = document.getElementById('login-id').value.trim().toUpperCase();
+  const pass = document.getElementById('login-pass').value.trim();
+  const acc = accounts[id];
+  if(!acc) return toast('Счёт не найден','error');
+  if(acc.blocked) return toast('🚫 Счёт заблокирован','error');
+  if(acc.pass !== hash(pass)) return toast('Неверный пароль','error');
+  currentUser = acc;
+  document.getElementById('login-id').value='';
+  document.getElementById('login-pass').value='';
+  renderAccount();
+  showScreen('account');
+  toast('Добро пожаловать, '+acc.owner+'!','success');
+}
+function logout(){ currentUser=null; showScreen('welcome'); toast('Вы вышли из системы'); }
+
+function renderAccount(){
+  if(!currentUser) return;
+  const a = accounts[currentUser.id];
+  currentUser = a;
+  document.getElementById('acc-balance').textContent = fmt(a.balance);
+  document.getElementById('acc-owner').textContent = a.owner;
+  document.getElementById('acc-id').textContent = a.id;
+  renderTxList();
+}
+
+function renderTxList(){
+  const list = document.getElementById('tx-list');
+  const txs = currentUser.transactions.slice(-15).reverse();
+  if(!txs.length){ list.innerHTML='<div class="empty">Операций пока нет</div>'; return; }
+  const icons = {deposit:'⬆️',withdraw:'⬇️',transfer_in:'📥',transfer_out:'📤',bonus:'🎁',interest:'📈',job:'💼'};
+  list.innerHTML = txs.map(t=>{
+    const isIn = ['deposit','transfer_in','bonus','interest','job'].includes(t.type);
+    const cls = isIn?'in':'out';
+    const sign = isIn?'+':'−';
+    return `<div class="tx-item">
+      <div class="tx-info">
+        <div class="tx-ico ${cls}">${icons[t.type]||'•'}</div>
+        <div><div class="tx-desc">${t.desc}</div><div class="tx-date">${t.date}</div></div>
+      </div>
+      <div class="tx-amount ${cls}">${sign}${fmt(t.amount)}</div>
+    </div>`;
+  }).join('');
+}
+
+function addTx(acc,type,amount,desc){
+  acc.transactions.push({date:now(),type,amount,desc,balanceAfter:acc.balance});
+}
+
+function openDeposit(){
+  openModal('⬆️ Пополнение', `
+    <div class="field"><label>Сумма (₽)</label>
+      <input id="m-amount" type="number" inputmode="decimal" placeholder="1000"></div>
+    <button class="btn btn-primary" onclick="doDeposit()">Пополнить</button>`);
+}
+function doDeposit(){
+  const v = parseFloat(document.getElementById('m-amount').value);
+  if(!v||v<=0) return toast('Некорректная сумма','error');
+  const acc = accounts[currentUser.id];
+  acc.balance = +(acc.balance+v).toFixed(2);
+  addTx(acc,'deposit',v,'Пополнение');
+  save(); closeModal(); renderAccount();
+  toast('Счёт пополнен на '+fmt(v),'success');
+}
+
+function openWithdraw(){
+  openModal('⬇️ Снятие', `
+    <div class="field"><label>Сумма (₽)</label>
+      <input id="m-amount" type="number" inputmode="decimal" placeholder="1000"></div>
+    <button class="btn btn-primary" onclick="doWithdraw()">Снять</button>`);
+}
+function doWithdraw(){
+  const v = parseFloat(document.getElementById('m-amount').value);
+  if(!v||v<=0) return toast('Некорректная сумма','error');
+  const acc = accounts[currentUser.id];
+  if(v>acc.balance) return toast('Недостаточно средств','error');
+  acc.balance = +(acc.balance-v).toFixed(2);
+  addTx(acc,'withdraw',v,'Снятие');
+  save(); closeModal(); renderAccount();
+  toast('Снято '+fmt(v),'success');
+}
+
+function openTransfer(){
+  openModal('📤 Перевод', `
+    <div class="field"><label>Номер счёта получателя</label>
+      <input id="m-to" placeholder="DB12345678" style="text-transform:uppercase"></div>
+    <div class="field"><label>Сумма (₽)</label>
+      <input id="m-amount" type="number" inputmode="decimal" placeholder="1000"></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Комиссия: 1%</p>
+    <button class="btn btn-primary" onclick="doTransfer()">Перевести</button>`);
+}
+function doTransfer(){
+  const toId = document.getElementById('m-to').value.trim().toUpperCase();
+  const v = parseFloat(document.getElementById('m-amount').value);
+  if(!v||v<=0) return toast('Некорректная сумма','error');
+  if(toId===currentUser.id) return toast('Нельзя перевести себе','error');
+  const to = accounts[toId];
+  if(!to) return toast('Получатель не найден','error');
+  if(to.blocked) return toast('Счёт получателя заблокирован','error');
+  const fee = +(v*TRANSFER_FEE).toFixed(2);
+  const total = +(v+fee).toFixed(2);
+  const from = accounts[currentUser.id];
+  if(total>from.balance) return toast('Недостаточно средств (с комиссией)','error');
+  from.balance = +(from.balance-total).toFixed(2);
+  to.balance = +(to.balance+v).toFixed(2);
+  addTx(from,'transfer_out',total,'Перевод для '+to.owner+', комиссия '+fmt(fee));
+  addTx(to,'transfer_in',v,'Перевод от '+from.owner);
+  save(); closeModal(); renderAccount();
+  toast('Переведено '+fmt(v)+' для '+to.owner,'success');
+}
+
+function openInterest(){
+  openModal('📈 Начислить проценты', `
+    <p style="color:var(--muted);font-size:14px;margin-bottom:16px;">
+      Начислить 5% на баланс. Баланс: <b style="color:var(--green);">${fmt(currentUser.balance)}</b></p>
+    <button class="btn btn-primary" onclick="doInterest()">Начислить</button>`);
+}
+function doInterest(){
+  const acc = accounts[currentUser.id];
+  if(acc.balance<=0) return toast('Нет средств','error');
+  const i = +(acc.balance*INTEREST_RATE).toFixed(2);
+  acc.balance = +(acc.balance+i).toFixed(2);
+  addTx(acc,'interest',i,'Начисление процентов');
+  save(); closeModal(); renderAccount();
+  toast('Начислено '+fmt(i),'success');
+}
+
+function openHistory() {
+  let html = '<div style="max-height:50vh; overflow-y:auto;">';
+  if(!currentUser.transactions.length) {
+    html += '<div class="empty">История пуста</div>';
+  } else {
+    const icons = {deposit:'⬆️',withdraw:'⬇️',transfer_in:'📥',transfer_out:'📤',bonus:'🎁',interest:'📈',job:'💼'};
+    currentUser.transactions.slice().reverse().forEach(t => {
+      const isIn = ['deposit','transfer_in','bonus','interest','job'].includes(t.type);
+      const cls = isIn?'in':'out';
+      const sign = isIn?'+':'−';
+      html += `<div class="tx-item">
+        <div class="tx-info">
+          <div class="tx-ico ${cls}">${icons[t.type]||'•'}</div>
+          <div><div class="tx-desc">${t.desc}</div><div class="tx-date">${t.date}</div></div>
+        </div>
+        <div class="tx-amount ${cls}">${sign}${fmt(t.amount)}</div>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  openModal('📜 Полная история', html);
+}
+
+function openJobs(){
+  let html = '<p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Выполняй задания и зарабатывай деньги. У заданий есть перезарядка.</p>';
+  JOBS.forEach(job => {
+    const doneAt = currentUser.jobsDone?.[job.id] || 0;
+    const isCooldown = Date.now() < doneAt;
+    html += `<div class="job-card">
+      <div class="job-info">
+        <div class="title">${job.title}</div>
+        <div class="reward">+${fmt(job.reward)}</div>
+      </div>
+      <button class="job-btn ${isCooldown?'cooldown':''}" onclick="doJob('${job.id}')" ${isCooldown?'disabled':''}>
+        ${isCooldown?'Ожидание':'Выполнить'}
+      </button>
+    </div>`;
+  });
+  openModal('💼 Работа', html);
+}
+function doJob(jobId){
+  const job = JOBS.find(j => j.id === jobId);
+  if(!job) return;
+  const acc = accounts[currentUser.id];
+  if(!acc.jobsDone) acc.jobsDone = {};
+  const doneAt = acc.jobsDone[jobId] || 0;
+  if(Date.now() < doneAt) return toast('Подождите, задание на перезарядке','error');
+  
+  acc.balance = +(acc.balance + job.reward).toFixed(2);
+  acc.jobsDone[jobId] = Date.now() + job.cooldown;
+  addTx(acc, 'job', job.reward, job.title);
+  save(); closeModal(); renderAccount();
+  toast('Вы заработали '+fmt(job.reward)+'!','success');
+}
+
+/* ============ АДМИН ============ */
+function doAdminLogin(){
+  const p = document.getElementById('admin-pass').value;
+  if(p!==ADMIN_PASSWORD){ toast('Неверный пароль','error'); return; }
+  document.getElementById('admin-pass').value='';
+  adminTab('users');
+  showScreen('admin');
+}
+function adminLogout(){ showScreen('welcome'); toast('Выход из админки'); }
+
+function adminTab(tab){
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  if(tab==='users'){
+    document.getElementById('tab-users').classList.add('active');
+    document.getElementById('admin-users-list').style.display='block';
+    document.getElementById('admin-create-block').style.display='none';
+    renderAdmin();
+  } else {
+    document.getElementById('tab-create').classList.add('active');
+    document.getElementById('admin-users-list').style.display='none';
+    document.getElementById('admin-create-block').style.display='block';
+  }
+}
+
+function renderAdmin(){
+  const list = Object.values(accounts);
+  const totalBal = list.reduce((s,a)=>s+a.balance,0);
+  document.getElementById('stat-users').textContent = list.length;
+  document.getElementById('stat-balance').textContent = fmt(totalBal);
+
+  const container = document.getElementById('admin-users-list');
+  if(!list.length){ container.innerHTML='<div class="empty">Пользователей нет</div>'; return; }
+  container.innerHTML = list.map(a=>`
+    <div class="admin-user-card">
+      <div class="row">
+        <div>
+          <div class="name">${a.owner}${a.blocked?' 🚫':''}</div>
+          <div class="acc">${a.id}</div>
+        </div>
+        <div class="bal">${fmt(a.balance)}</div>
+      </div>
+      <div class="actions">
+        <button class="mini-btn success" onclick="adminAddMoney('${a.id}')">+ Деньги</button>
+        <button class="mini-btn ${a.blocked?'success':'danger'}" onclick="adminToggleBlock('${a.id}')">
+          ${a.blocked?'Разблокировать':'Заблокировать'}</button>
+        <button class="mini-btn danger" onclick="adminDelete('${a.id}')">🗑 Удалить</button>
+      </div>
+    </div>`).join('');
+}
+
+function adminCreateUser(){
+  const name = document.getElementById('adm-new-name').value.trim();
+  const pass = document.getElementById('adm-new-pass').value.trim();
+  const bal = parseFloat(document.getElementById('adm-new-bal').value)||0;
+  if(name.length<2) return toast('Имя слишком короткое','error');
+  if(pass.length<4) return toast('Пароль минимум 4','error');
+  if(bal<0) return toast('Баланс не может быть отрицательным','error');
+  const id = genId();
+  accounts[id] = { id, owner:name, pass:hash(pass), balance:bal,
+    created:now(), blocked:false, jobsDone: {},
+    transactions:[{date:now(),type:'deposit',amount:bal,desc:'Создано администратором',balanceAfter:bal}] };
+  save();
+  document.getElementById('adm-new-name').value='';
+  document.getElementById('adm-new-pass').value='';
+  document.getElementById('adm-new-bal').value='0';
+  toast('✅ Счёт '+id+' создан','success');
+  adminTab('users');
+}
+
+function adminAddMoney(id){
+  openModal('💰 Изменить баланс', `
+    <div class="field"><label>Сумма (с минусом для списания)</label>
+      <input id="adm-sum" type="number" placeholder="1000"></div>
+    <button class="btn btn-gold" onclick="doAdminAddMoney('${id}')">Применить</button>`);
+}
+function doAdminAddMoney(id){
+  const v = parseFloat(document.getElementById('adm-sum').value);
+  if(isNaN(v)) return toast('Некорректная сумма','error');
+  const acc = accounts[id];
+  acc.balance = +(acc.balance + v).toFixed(2);
+  addTx(acc, v>=0?'deposit':'withdraw', Math.abs(v), 'Корректировка админом');
+  save(); closeModal(); renderAdmin();
+  toast('Баланс изменён на '+fmt(v),'success');
+}
+
+function adminToggleBlock(id){
+  accounts[id].blocked = !accounts[id].blocked;
+  save(); renderAdmin();
+  toast(accounts[id].blocked?'🚫 Счёт заблокирован':'✅ Счёт разблокирован');
+}
+
+function adminDelete(id){
+  if(confirm('Удалить счёт '+id+' навсегда?')){
+    delete accounts[id];
+    save(); renderAdmin();
+    toast('🗑 Счёт удалён');
+  }
+}
+</script>
+</body>
+                                                        </html>
